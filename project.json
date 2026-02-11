@@ -1,0 +1,62 @@
+{
+  "name": "garbagepalkids",
+  "title": "Garbage Pal Kids",
+  "description": "AI-generated trading card experience — users create custom Garbage Pail Kids-style cards with AI image generation. Live at garbagepalkids.lol.",
+  "version": "1.0",
+  "status": "active",
+  "category": "web-app",
+  "audience": "public",
+  "tags": [
+    "cards",
+    "ai",
+    "supabase",
+    "static-site",
+    "fun"
+  ],
+  "created": "2025-01-01",
+  "updated": "2026-02-11",
+  "author": "Howell",
+  "language": "html",
+  "architecture": "Static frontend (HTML/CSS/JS) hosted on custom domain. Supabase backend for card storage and user data. AI image generation for card artwork.",
+  "dependencies": [],
+  "run_command": "",
+  "health_check": "",
+  "ports": [],
+  "deployment": "manual",
+  "vcs": "git",
+  "entry_points": {
+    "main": "index.html"
+  },
+  "key_files": [
+    "index.html"
+  ],
+  "data_files": [],
+  "generated_files": [],
+  "sensitive_files": [],
+  "env_vars": [],
+  "external_services": [
+    "Supabase",
+    "AI image generation API"
+  ],
+  "design_decisions": [
+    "Static site for simplicity and low hosting cost",
+    "Supabase for serverless backend — auth, storage, database",
+    "Custom domain garbagepalkids.lol for the fun factor"
+  ],
+  "gotchas": [
+    "Requires Supabase project to be active and funded",
+    "AI API costs per card generation",
+    "Domain renewal required for garbagepalkids.lol"
+  ],
+  "known_issues": [],
+  "last_known_state": "working",
+  "history": [
+    "Launched as a fun creative project combining AI art with nostalgia"
+  ],
+  "related_projects": [],
+  "urls": [
+    "https://garbagepalkids.lol"
+  ],
+  "shortcuts": [],
+  "notes": "Has git repo. Public-facing — treat changes carefully."
+}

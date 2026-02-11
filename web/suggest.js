@@ -6,29 +6,35 @@
 (function () {
   'use strict';
 
-  // ── Supabase config ──
-  // Replace these with your project values after running supabase_schema.sql
-  const SUPABASE_URL = 'https://ljptakdlbbyhvhzpaxka.supabase.co';
-  const SUPABASE_ANON_KEY = 'sb_publishable_TbBVqpLaXCWCUbau91_cng_y-YawByf';
+  // ── Voting config ──
+  // Supabase for shared voting (optional — falls back to localStorage)
+  const SUPABASE_URL = '';  // Set after running supabase_schema.sql
+  const SUPABASE_ANON_KEY = '';
   let supabase = null;
-  let votingEnabled = false;
+  let supabaseEnabled = false;
 
   // ── Voting state ──
+  // Voting ALWAYS works via localStorage. Supabase syncs when configured.
   let voteTallies = {};          // { suggestion_id: { up: N, down: N, score: N } }
   let myVotes = {};              // { suggestion_id: 1 or -1 }
   let fingerprint = '';          // anonymous browser fingerprint
+  const VOTES_STORAGE_KEY = 'gpk_votes';
+  const TALLIES_STORAGE_KEY = 'gpk_tallies';
+  const FLAGGED_STORAGE_KEY = 'gpk_flagged';
+  const APPROVAL_THRESHOLD = 5;  // score >= 5 → flagged for approval
+  let flaggedIds = new Set();
 
   function initSupabase() {
-    if (SUPABASE_URL.includes('YOUR_PROJECT')) {
-      console.log('Voting disabled: Supabase not configured');
+    if (!SUPABASE_URL || !SUPABASE_ANON_KEY || SUPABASE_URL.includes('YOUR_PROJECT')) {
+      console.log('Supabase not configured — voting via localStorage only');
       return;
     }
     try {
       supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-      votingEnabled = true;
-      console.log('Voting enabled');
+      supabaseEnabled = true;
+      console.log('Supabase voting enabled');
     } catch (e) {
-      console.warn('Supabase init failed:', e);
+      console.warn('Supabase init failed, using localStorage:', e);
     }
   }
 
@@ -46,12 +52,38 @@
     return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
   }
 
+  // ── localStorage voting ──
+  function loadLocalVotes() {
+    try {
+      myVotes = JSON.parse(localStorage.getItem(VOTES_STORAGE_KEY) || '{}');
+      voteTallies = JSON.parse(localStorage.getItem(TALLIES_STORAGE_KEY) || '{}');
+      flaggedIds = new Set(JSON.parse(localStorage.getItem(FLAGGED_STORAGE_KEY) || '[]'));
+    } catch (e) {
+      myVotes = {};
+      voteTallies = {};
+      flaggedIds = new Set();
+    }
+  }
+
+  function saveLocalVotes() {
+    localStorage.setItem(VOTES_STORAGE_KEY, JSON.stringify(myVotes));
+    localStorage.setItem(TALLIES_STORAGE_KEY, JSON.stringify(voteTallies));
+    localStorage.setItem(FLAGGED_STORAGE_KEY, JSON.stringify([...flaggedIds]));
+  }
+
+  function checkFlagged(id) {
+    const score = getScore(id);
+    if (score >= APPROVAL_THRESHOLD && !flaggedIds.has(id)) {
+      flaggedIds.add(id);
+      saveLocalVotes();
+    }
+  }
+
   async function loadVoteTallies() {
-    if (!votingEnabled) return;
+    if (!supabaseEnabled) return;
     try {
       const { data, error } = await supabase.from('gpk_vote_tallies').select('*');
       if (error) throw error;
-      voteTallies = {};
       (data || []).forEach(row => {
         voteTallies[row.suggestion_id] = {
           up: row.upvotes || 0,
@@ -59,76 +91,88 @@
           score: row.score || 0,
         };
       });
+      saveLocalVotes();
     } catch (e) {
-      console.warn('Failed to load vote tallies:', e);
+      console.warn('Failed to load vote tallies from Supabase:', e);
     }
   }
 
   async function loadMyVotes() {
-    if (!votingEnabled) return;
+    if (!supabaseEnabled) return;
     try {
       const { data, error } = await supabase
         .from('gpk_votes')
         .select('suggestion_id, vote')
         .eq('fingerprint', fingerprint);
       if (error) throw error;
-      myVotes = {};
       (data || []).forEach(row => {
         myVotes[row.suggestion_id] = row.vote;
       });
+      saveLocalVotes();
     } catch (e) {
-      console.warn('Failed to load my votes:', e);
+      console.warn('Failed to load my votes from Supabase:', e);
     }
   }
 
-  async function castVote(suggestionId, vote) {
-    if (!votingEnabled) return;
-    const existing = myVotes[suggestionId];
+  const MAX_VOTES_PER_CARD = 10;
 
-    try {
-      if (existing === vote) {
-        // Undo vote
-        const { error } = await supabase
-          .from('gpk_votes')
-          .delete()
-          .eq('suggestion_id', suggestionId)
-          .eq('fingerprint', fingerprint);
-        if (error) throw error;
-        delete myVotes[suggestionId];
-        // Update local tally
-        if (voteTallies[suggestionId]) {
-          if (vote === 1) voteTallies[suggestionId].up--;
-          else voteTallies[suggestionId].down--;
-          voteTallies[suggestionId].score -= vote;
-        }
-      } else if (existing) {
-        // Change vote direction
-        const { error } = await supabase
-          .from('gpk_votes')
-          .update({ vote })
-          .eq('suggestion_id', suggestionId)
-          .eq('fingerprint', fingerprint);
-        if (error) throw error;
-        myVotes[suggestionId] = vote;
-        if (voteTallies[suggestionId]) {
-          if (vote === 1) { voteTallies[suggestionId].up++; voteTallies[suggestionId].down--; }
-          else { voteTallies[suggestionId].up--; voteTallies[suggestionId].down++; }
-          voteTallies[suggestionId].score += vote * 2;
-        }
+  async function castVote(suggestionId, direction) {
+    // direction is +1 (upvote) or -1 (downvote)
+    const existing = myVotes[suggestionId] || 0;
+    const newVal = existing + direction;
+
+    // Clamp to [-MAX, +MAX]
+    if (newVal > MAX_VOTES_PER_CARD || newVal < -MAX_VOTES_PER_CARD) return;
+
+    // Update tallies
+    if (!voteTallies[suggestionId]) voteTallies[suggestionId] = { up: 0, down: 0, score: 0 };
+    const t = voteTallies[suggestionId];
+
+    // Adjust up/down counts based on direction
+    if (direction === 1) {
+      if (existing < 0) {
+        // Moving from negative toward zero: reduce down count
+        t.down--;
       } else {
-        // New vote
-        const { error } = await supabase
-          .from('gpk_votes')
-          .insert({ suggestion_id: suggestionId, fingerprint, vote });
-        if (error) throw error;
-        myVotes[suggestionId] = vote;
-        if (!voteTallies[suggestionId]) voteTallies[suggestionId] = { up: 0, down: 0, score: 0 };
-        if (vote === 1) voteTallies[suggestionId].up++;
-        else voteTallies[suggestionId].down++;
-        voteTallies[suggestionId].score += vote;
+        // Moving from zero or positive: increase up count
+        t.up++;
       }
-    } catch (e) {
-      console.error('Vote failed:', e);
+    } else {
+      if (existing > 0) {
+        // Moving from positive toward zero: reduce up count
+        t.up--;
+      } else {
+        // Moving from zero or negative: increase down count
+        t.down++;
+      }
+    }
+    t.score += direction;
+
+    if (newVal === 0) {
+      delete myVotes[suggestionId];
+    } else {
+      myVotes[suggestionId] = newVal;
+    }
+
+    saveLocalVotes();
+    checkFlagged(suggestionId);
+
+    // Sync to Supabase if available
+    if (supabaseEnabled) {
+      try {
+        if (existing === vote) {
+          await supabase.from('gpk_votes').delete()
+            .eq('suggestion_id', suggestionId).eq('fingerprint', fingerprint);
+        } else if (existing) {
+          await supabase.from('gpk_votes').update({ vote })
+            .eq('suggestion_id', suggestionId).eq('fingerprint', fingerprint);
+        } else {
+          await supabase.from('gpk_votes')
+            .insert({ suggestion_id: suggestionId, fingerprint, vote });
+        }
+      } catch (e) {
+        console.warn('Supabase vote sync failed (local vote preserved):', e);
+      }
     }
   }
 
@@ -328,6 +372,8 @@
       list = list.filter(s => s.distance === 'safe');
     } else if (currentFilter === 'spicy') {
       list = list.filter(s => s.distance === 'spicy');
+    } else if (currentFilter === 'flagged') {
+      list = list.filter(s => flaggedIds.has(s.id));
     }
 
     // Search
@@ -410,8 +456,9 @@
     const isFav = favorites.has(s.id);
     const score = getScore(s.id);
     const myVote = myVotes[s.id] || 0;
+    const isFlagged = flaggedIds.has(s.id);
 
-    div.className = 'suggestion-card' + (isFav ? ' favorited' : '') + (s.distance === 'spicy' ? ' spicy' : '');
+    div.className = 'suggestion-card' + (isFav ? ' favorited' : '') + (s.distance === 'spicy' ? ' spicy' : '') + (isFlagged ? ' flagged' : '');
     div.style.setProperty('--card-accent', meta.color);
 
     const nameA = s.name_a || s.title;
@@ -421,6 +468,7 @@
       <div class="sug-header">
         <span class="sug-series-badge" style="background: ${meta.color}20; color: ${meta.color}; border-color: ${meta.color}40">${meta.emoji} ${s.series}</span>
         ${s.distance === 'spicy' ? '<span class="sug-spicy-badge">🌶️</span>' : ''}
+        ${isFlagged ? '<span class="sug-flagged-badge" title="Flagged for approval!">🔥 FLAGGED</span>' : ''}
         <button class="sug-fav-btn ${isFav ? 'active' : ''}" data-id="${s.id}" title="${isFav ? 'Remove from picks' : 'Add to picks'}">
           ${isFav ? '♥' : '♡'}
         </button>
@@ -432,16 +480,16 @@
       <p class="sug-concept">${s.title}</p>
       <p class="sug-pitch">${s.pitch}</p>
       <div class="sug-tags">${(s.tone_tags || []).slice(0, 4).map(t => `<span class="sug-tag">${t}</span>`).join('')}</div>
-      ${votingEnabled ? `
       <div class="sug-votes">
-        <button class="vote-btn vote-up ${myVote === 1 ? 'active' : ''}" data-id="${s.id}" data-dir="1" title="Upvote">
+        <button class="vote-btn vote-up ${myVote > 0 ? 'active' : ''} ${myVote >= MAX_VOTES_PER_CARD ? 'maxed' : ''}" data-id="${s.id}" data-dir="1" title="Upvote (${MAX_VOTES_PER_CARD - Math.max(0, myVote)} left)">
           <span class="vote-arrow">▲</span>
         </button>
         <span class="vote-score ${score > 0 ? 'positive' : score < 0 ? 'negative' : ''}">${score}</span>
-        <button class="vote-btn vote-down ${myVote === -1 ? 'active' : ''}" data-id="${s.id}" data-dir="-1" title="Downvote">
+        <button class="vote-btn vote-down ${myVote < 0 ? 'active' : ''} ${myVote <= -MAX_VOTES_PER_CARD ? 'maxed' : ''}" data-id="${s.id}" data-dir="-1" title="Downvote (${MAX_VOTES_PER_CARD - Math.max(0, -myVote)} left)">
           <span class="vote-arrow">▼</span>
         </button>
-      </div>` : ''}
+        ${myVote !== 0 ? `<span class="my-vote-count ${myVote > 0 ? 'positive' : 'negative'}">${myVote > 0 ? '+' : ''}${myVote}</span>` : ''}
+      </div>
     `;
 
     // Fav button
@@ -463,25 +511,52 @@
     });
 
     // Vote buttons
-    if (votingEnabled) {
-      div.querySelectorAll('.vote-btn').forEach(btn => {
-        btn.addEventListener('click', async (e) => {
-          e.stopPropagation();
-          const dir = parseInt(btn.dataset.dir);
-          await castVote(s.id, dir);
-          // Re-render this card's vote state
-          const scoreEl = div.querySelector('.vote-score');
-          const newScore = getScore(s.id);
-          const newVote = myVotes[s.id] || 0;
-          scoreEl.textContent = newScore;
-          scoreEl.className = 'vote-score ' + (newScore > 0 ? 'positive' : newScore < 0 ? 'negative' : '');
-          div.querySelectorAll('.vote-btn').forEach(b => {
-            const d = parseInt(b.dataset.dir);
-            b.classList.toggle('active', d === newVote);
-          });
-        });
+    div.querySelectorAll('.vote-btn').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const dir = parseInt(btn.dataset.dir);
+        await castVote(s.id, dir);
+        // Re-render this card's vote state
+        const scoreEl = div.querySelector('.vote-score');
+        const newScore = getScore(s.id);
+        const newVote = myVotes[s.id] || 0;
+        scoreEl.textContent = newScore;
+        scoreEl.className = 'vote-score ' + (newScore > 0 ? 'positive' : newScore < 0 ? 'negative' : '');
+        // Update button states for multi-vote
+        const upBtn = div.querySelector('.vote-up');
+        const downBtn = div.querySelector('.vote-down');
+        upBtn.classList.toggle('active', newVote > 0);
+        upBtn.classList.toggle('maxed', newVote >= MAX_VOTES_PER_CARD);
+        upBtn.title = `Upvote (${MAX_VOTES_PER_CARD - Math.max(0, newVote)} left)`;
+        downBtn.classList.toggle('active', newVote < 0);
+        downBtn.classList.toggle('maxed', newVote <= -MAX_VOTES_PER_CARD);
+        downBtn.title = `Downvote (${MAX_VOTES_PER_CARD - Math.max(0, -newVote)} left)`;
+        // Update personal vote counter
+        let myCountEl = div.querySelector('.my-vote-count');
+        if (newVote !== 0) {
+          if (!myCountEl) {
+            myCountEl = document.createElement('span');
+            div.querySelector('.sug-votes').appendChild(myCountEl);
+          }
+          myCountEl.className = 'my-vote-count ' + (newVote > 0 ? 'positive' : 'negative');
+          myCountEl.textContent = (newVote > 0 ? '+' : '') + newVote;
+        } else if (myCountEl) {
+          myCountEl.remove();
+        }
+        // Check flagged threshold
+        checkFlagged(s.id);
+        const nowFlagged = flaggedIds.has(s.id);
+        div.classList.toggle('flagged', nowFlagged);
+        const existingBadge = div.querySelector('.sug-flagged-badge');
+        if (nowFlagged && !existingBadge) {
+          const badge = document.createElement('span');
+          badge.className = 'sug-flagged-badge';
+          badge.title = 'Flagged for approval!';
+          badge.textContent = '🔥 FLAGGED';
+          div.querySelector('.sug-header').insertBefore(badge, div.querySelector('.sug-fav-btn'));
+        }
       });
-    }
+    });
 
     return div;
   }
@@ -630,11 +705,14 @@
     initSupabase();
     fingerprint = await generateFingerprint();
 
+    // Load local votes first (always available)
+    loadLocalVotes();
+
     await loadSuggestions();
     if (loading) loading.remove();
 
-    // Load votes in parallel
-    if (votingEnabled) {
+    // Overlay Supabase votes if connected
+    if (supabaseEnabled) {
       await Promise.all([loadVoteTallies(), loadMyVotes()]);
     }
 

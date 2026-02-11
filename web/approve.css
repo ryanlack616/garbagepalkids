@@ -1,0 +1,210 @@
+/* ── Approval Queue — Extra Styles ── */
+
+.approve-hero {
+    position: relative;
+    padding: 5rem 2rem 3rem;
+    text-align: center;
+    overflow: hidden;
+}
+
+.approve-hero .hero-bg {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.08) 0%, rgba(232, 93, 58, 0.05) 50%, transparent 100%);
+    z-index: 0;
+}
+
+.approve-hero .hero-content {
+    position: relative;
+    z-index: 1;
+    max-width: 700px;
+    margin: 0 auto;
+}
+
+.approve-hero .hero-title .hero-line1 {
+    color: #f59e0b;
+}
+
+/* ── Approval card extras ── */
+.approval-card {
+    border-color: rgba(245, 158, 11, 0.3);
+}
+
+.approval-card.approved {
+    border-color: rgba(45, 206, 137, 0.4);
+    background: rgba(45, 206, 137, 0.03);
+}
+
+.approval-card.rejected {
+    border-color: rgba(245, 54, 92, 0.3);
+    background: rgba(245, 54, 92, 0.03);
+    opacity: 0.7;
+}
+
+.approval-card.rejected:hover {
+    opacity: 1;
+}
+
+/* Score badge in header */
+.approval-score-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15rem 0.5rem;
+    border-radius: var(--radius-xl);
+    font-size: 0.7rem;
+    font-weight: 700;
+    font-family: 'Inter', sans-serif;
+    background: rgba(245, 158, 11, 0.12);
+    color: #f59e0b;
+    border: 1px solid rgba(245, 158, 11, 0.25);
+}
+
+/* Decision badge */
+.decision-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: var(--radius-xl);
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    margin-left: auto;
+}
+
+.decision-badge.approved {
+    background: rgba(45, 206, 137, 0.15);
+    color: #2dce89;
+    border: 1px solid rgba(45, 206, 137, 0.3);
+}
+
+.decision-badge.rejected {
+    background: rgba(245, 54, 92, 0.12);
+    color: #f5365c;
+    border: 1px solid rgba(245, 54, 92, 0.25);
+}
+
+/* Vote breakdown */
+.vote-breakdown {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    font-family: 'Inter', sans-serif;
+    font-size: 0.8rem;
+}
+
+.vote-up-count {
+    color: #2dce89;
+    font-weight: 600;
+}
+
+.vote-down-count {
+    color: #f5365c;
+    font-weight: 600;
+}
+
+.vote-net {
+    color: rgba(255, 255, 255, 0.5);
+    margin-left: auto;
+    font-weight: 500;
+}
+
+/* Action buttons */
+.approval-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+
+.approve-btn {
+    flex: 1;
+    padding: 0.5rem 0.75rem;
+    border-radius: 8px;
+    border: 1px solid rgba(45, 206, 137, 0.3);
+    background: rgba(45, 206, 137, 0.08);
+    color: #2dce89;
+    font-weight: 600;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.approve-btn:hover {
+    background: rgba(45, 206, 137, 0.18);
+    border-color: rgba(45, 206, 137, 0.5);
+}
+
+.approve-btn.active {
+    background: rgba(45, 206, 137, 0.2);
+    border-color: #2dce89;
+    box-shadow: 0 0 10px rgba(45, 206, 137, 0.15);
+}
+
+.reject-btn {
+    flex: 1;
+    padding: 0.5rem 0.75rem;
+    border-radius: 8px;
+    border: 1px solid rgba(245, 54, 92, 0.25);
+    background: rgba(245, 54, 92, 0.06);
+    color: #f5365c;
+    font-weight: 600;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.reject-btn:hover {
+    background: rgba(245, 54, 92, 0.15);
+    border-color: rgba(245, 54, 92, 0.4);
+}
+
+.reject-btn.active {
+    background: rgba(245, 54, 92, 0.18);
+    border-color: #f5365c;
+    box-shadow: 0 0 10px rgba(245, 54, 92, 0.12);
+}
+
+.undo-btn {
+    padding: 0.5rem 0.75rem;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.04);
+    color: rgba(255, 255, 255, 0.5);
+    font-weight: 600;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.undo-btn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.8);
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Empty state links */
+.empty-state a {
+    color: #f59e0b;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.empty-state a:hover {
+    color: #fbbf24;
+}
+
+/* ── Responsive ── */
+@media (max-width: 640px) {
+    .approval-actions {
+        flex-wrap: wrap;
+    }
+    .approve-btn, .reject-btn {
+        flex: 1 1 45%;
+    }
+    .undo-btn {
+        flex: 1 1 100%;
+    }
+}

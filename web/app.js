@@ -146,10 +146,10 @@
       );
     }
 
-    // Apply image filter (raw/clean is the default display)
+    // Apply image filter
     filteredCards = cards.filter(c => {
       if (currentFilter === 'framed') return c.framed;
-      if (currentFilter === 'raw') return c.raw;
+      if (currentFilter === 'raw') return c.raw && !c.framed;
       return true;
     });
 
@@ -202,7 +202,7 @@
     div.className = 'card';
     div.dataset.index = index;
 
-    const imgSrc = card.raw || card.framed;
+    const imgSrc = card.framed || card.raw;
     const seriesId = card.seriesId || 'sa';
 
     // Image wrapper
@@ -315,7 +315,7 @@
       const div = document.createElement('div');
       div.className = 'featured-card';
       const seriesName = getSeriesName(card.seriesId || 'sa');
-      const imgSrc = card.raw || card.framed;
+      const imgSrc = card.framed || card.raw;
       div.innerHTML = `
         <img src="${imgSrc}" alt="${card.name}" loading="lazy">
         <div class="badge">#${card.number}</div>
@@ -339,8 +339,8 @@
     withImages.forEach(card => {
       const div = document.createElement('div');
       div.className = 'hero-float-card';
-      const imgSrc = card.raw || card.framed;
-      div.innerHTML = `<img src="${imgSrc}" alt="${card.name}">`;  
+      const imgSrc = card.framed || card.raw;
+      div.innerHTML = `<img src="${imgSrc}" alt="${card.name}">`;
       heroCards.appendChild(div);
     });
   }
@@ -429,7 +429,7 @@
   // ── Lightbox ──
   function showCardInLightbox(card, index) {
     lightboxIndex = index;
-    lightboxImg.src = card.raw || card.framed;
+    lightboxImg.src = card.framed || card.raw;
     lightboxName.textContent = card.name;
     lightboxAka.textContent = card.other_name ? `a.k.a. "${card.other_name}"` : '';
     const label = getCardLabel(card);
@@ -493,7 +493,7 @@
 
   // ── Download ──
   function downloadCard(card) {
-    const src = card.raw || card.framed;
+    const src = card.framed || card.raw;
     if (!src) return;
     const a = document.createElement('a');
     a.href = src;

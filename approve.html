@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Approval Queue — GarbagePal Kids</title>
+    <meta name="description" content="Review flagged card suggestions that earned 5+ upvotes. Approve them to become real cards.">
+    <meta property="og:title" content="Approval Queue — GarbagePal Kids">
+    <meta property="og:description" content="Card suggestions with 5+ votes, waiting for approval.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://garbagepalkids.lol/approve.html">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔥</text></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Creepster&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="suggest.css">
+    <link rel="stylesheet" href="approve.css">
+</head>
+<body>
+
+    <!-- ── NAV ── -->
+    <nav class="top-nav">
+        <div class="nav-inner">
+            <a href="index.html" class="nav-logo">
+                <span class="logo-gpk">Garbage Pal Kids</span>
+                <span class="logo-divider">:</span>
+                <span class="logo-sa">Trading Cards</span>
+            </a>
+            <div class="nav-links">
+                <a href="index.html" class="nav-link">Collection</a>
+                <a href="suggest.html" class="nav-link">Suggestions</a>
+                <a href="approve.html" class="nav-link active">Approval</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ── HERO ── -->
+    <section class="approve-hero">
+        <div class="hero-bg"></div>
+        <div class="hero-content">
+            <p class="hero-eyebrow">HOLDING PEN</p>
+            <h1 class="hero-title">
+                <span class="hero-line1">APPROVAL</span>
+                <span class="hero-line2">QUEUE</span>
+            </h1>
+            <p class="hero-desc">Card suggestions that earned <strong>5+ upvotes</strong> from the community. Review them here — approve to make them real, or reject to send them back.</p>
+            <div class="hero-stats">
+                <div class="hero-stat">
+                    <span class="stat-num" id="hero-flagged">0</span>
+                    <span class="stat-label">Flagged</span>
+                </div>
+                <div class="hero-stat">
+                    <span class="stat-num" id="hero-approved">0</span>
+                    <span class="stat-label">Approved</span>
+                </div>
+                <div class="hero-stat">
+                    <span class="stat-num" id="hero-rejected">0</span>
+                    <span class="stat-label">Rejected</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── FILTER TABS ── -->
+    <section class="controls-bar" id="controls">
+        <div class="controls-inner">
+            <div class="controls-row">
+                <div class="filter-pills">
+                    <button class="pill active" data-filter="pending">🔥 Pending</button>
+                    <button class="pill" data-filter="approved">✅ Approved</button>
+                    <button class="pill" data-filter="rejected">❌ Rejected</button>
+                    <button class="pill" data-filter="all">All</button>
+                </div>
+                <div class="sort-group">
+                    <label>Sort:</label>
+                    <select id="sort-select">
+                        <option value="score">Highest Score</option>
+                        <option value="series">By Series</option>
+                        <option value="title">A–Z</option>
+                    </select>
+                </div>
+                <span class="result-count" id="result-count"></span>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── APPROVAL GRID ── -->
+    <section class="suggestions-section">
+        <div class="section-inner">
+            <div class="suggestion-grid" id="approval-grid">
+                <div class="loading" id="loading">
+                    <div class="loading-spinner"></div>
+                    <p>Loading flagged suggestions...</p>
+                </div>
+            </div>
+            <div class="empty-state" id="empty-state" hidden>
+                <div class="empty-icon">🃏</div>
+                <h3>No flagged suggestions yet</h3>
+                <p>Cards need 5+ upvotes on the <a href="suggest.html">suggestions page</a> to appear here.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── FOOTER ── -->
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <div class="footer-brand">
+                <span class="logo-gpk">Garbage Pal Kids</span><span class="logo-divider">:</span><span class="logo-sa">Trading Cards</span>
+            </div>
+            <div class="footer-links">
+                <a href="index.html">Collection</a>
+                <a href="suggest.html">Suggestions</a>
+                <a href="approve.html">Approval</a>
+            </div>
+            <p class="footer-copy">Started Feb 7th 2026 &bull; Made by Ryan &amp; HoWell AI for Jessica &bull; garbagepalkids.lol</p>
+        </div>
+    </footer>
+
+    <script src="approve.js"></script>
+</body>
+</html>

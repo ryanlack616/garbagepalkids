@@ -812,6 +812,31 @@ a:hover { color: var(--accent-hover); }
     color: #f5365c;
 }
 
+.vote-btn.maxed {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.my-vote-count {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.7rem;
+    font-weight: 600;
+    margin-left: auto;
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+    white-space: nowrap;
+}
+
+.my-vote-count.positive {
+    color: #2dce89;
+    background: rgba(45, 206, 137, 0.1);
+}
+
+.my-vote-count.negative {
+    color: #f5365c;
+    background: rgba(245, 54, 92, 0.1);
+}
+
 .vote-score {
     font-family: 'Inter', sans-serif;
     font-size: 0.85rem;
@@ -828,4 +853,31 @@ a:hover { color: var(--accent-hover); }
 .vote-arrow {
     font-size: 0.6rem;
     line-height: 1;
+}
+
+/* ── Flagged state ── */
+.suggestion-card.flagged {
+    border-color: #f59e0b;
+    box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.25), 0 0 20px rgba(245, 158, 11, 0.08);
+}
+
+.sug-flagged-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: var(--radius-xl);
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    background: rgba(245, 158, 11, 0.15);
+    color: #f59e0b;
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    white-space: nowrap;
+    animation: flagPulse 2s ease-in-out infinite;
+}
+
+@keyframes flagPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
 }
