@@ -4,7 +4,7 @@ import json, time, urllib.request, uuid, shutil, os
 from pathlib import Path
 
 COMFY = "http://127.0.0.1:8188"
-OUTPUT_DIR = Path(r"C:\Users\PC\Desktop\projects\garbagepalkids\cards\gpk")
+OUTPUT_DIR = Path(r"C:\rje\dev\garbagepalkids\cards\gpk")
 
 CARDS = [
     {
@@ -148,7 +148,7 @@ def find_output_image(history):
 
 def main():
     client_id = str(uuid.uuid4())
-    comfy_output = Path(r"C:\Users\PC\Desktop\ComfyUI\output")
+    comfy_output = Path(r"C:\rje\tools\ComfyUI\output")
 
     for card in CARDS:
         print(f"\n{'='*60}")

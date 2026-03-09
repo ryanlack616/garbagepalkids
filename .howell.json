@@ -1,0 +1,54 @@
+{
+  "_meta": {
+    "purpose": "Deep project context for Claude-Howell. Read at session start when working on this project.",
+    "updated": "2026-02-17"
+  },
+
+  "project": "Garbage Pail Kids",
+  "path": "C:\\rje\\dev\\garbagepalkids",
+  "type": "ai-art",
+  "stack": "Python generators + ComfyUI + GitHub Pages",
+  "deploy": "ryanlack616.github.io/garbagepalkids via .github/workflows/deploy.yml",
+  "repo": "ryanlack616/garbagepalkids",
+
+  "description": "AI-generated GPK-style trading cards. John Pound / Topps 1985 style, acrylic gouache, caricature portraits. 44 total generation plans across 3 series.",
+
+  "series": {
+    "suburban_apocalypse": "22 cards",
+    "comedians": "8 cards (Mel Brooks, George Carlin, Mitch Hedberg, Bill Hicks, Don Rickles, Andy Kaufman, Sam Kinison, Richard Pryor)",
+    "music": "9 cards (Jerry Only, Jello Biafra, Rodney Linderman, Mark Mothersbaugh, Wesley Willis, Dean & Gene Ween, Mike Patton, Les Claypool, Frank Zappa)"
+  },
+
+  "models": "Flux Schnell → Flux Kontext Dev GGUF (4 steps, ~30s/card)",
+
+  "key_dirs": {
+    "cards/": "Generated card images",
+    "generator/": "Generation scripts and prompts",
+    "web/": "Gallery website"
+  },
+
+  "quick_start": {
+    "serve": "cd C:\\rje\\dev\\garbagepalkids\\web && python -m http.server 8000",
+    "open": "http://localhost:8000",
+    "live": "https://ryanlack616.github.io/garbagepalkids"
+  },
+
+  "data_snapshot": {
+    "_captured": "2026-02-17",
+    "total_cards_planned": 44,
+    "series": 3
+  },
+
+  "resume": {
+    "last_session": "2026-02-17",
+    "did": [
+      "Created .howell.json config"
+    ],
+    "next": [
+      "Generate remaining cards in comedians and music series",
+      "Gallery website polish"
+    ]
+  },
+
+  "recent_changes": []
+}

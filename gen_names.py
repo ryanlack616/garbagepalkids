@@ -183,7 +183,7 @@ def generate_pair(suggestion, used_a, used_b, used_names):
     return name_a, name_b
 
 def main():
-    src = Path(r"C:\Users\PC\Desktop\projects\garbagepalkids\web\suggestions.json")
+    src = Path(r"C:\rje\dev\garbagepalkids\web\suggestions.json")
     data = json.loads(src.read_text(encoding='utf-8'))
     
     used_a = set()
