@@ -16,6 +16,7 @@
   let currentSort = 'number';
   let currentSearch = '';
   let lightboxIndex = -1;
+  let favorites = new Set(JSON.parse(localStorage.getItem('gpk_card_favorites') || '[]'));
   let currentPage = 1;
   const CARDS_PER_PAGE = 12;
 
@@ -58,7 +59,7 @@
     let manifest = null;
 
     try {
-      const resp = await fetch('manifest.json');
+      const resp = await fetch('manifest.json', { cache: 'no-store' });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       manifest = await resp.json();
       allCards = manifest.cards || [];
@@ -150,6 +151,7 @@
     filteredCards = cards.filter(c => {
       if (currentFilter === 'framed') return c.framed;
       if (currentFilter === 'raw') return c.raw && !c.framed;
+      if (currentFilter === 'favorites') return favorites.has(getCardLabel(c));
       return true;
     });
 
@@ -273,6 +275,22 @@
       });
     }
 
+    // Favorite button
+    const cardId = getCardLabel(card);
+    const isFaved = favorites.has(cardId);
+    const favBtn = document.createElement('button');
+    favBtn.className = 'fav-btn' + (isFaved ? ' active' : '');
+    favBtn.title = isFaved ? 'Remove from saved' : 'Save card';
+    favBtn.innerHTML = '\u2665';
+    favBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      toggleFavorite(cardId);
+      favBtn.classList.toggle('active', favorites.has(cardId));
+      favBtn.title = favorites.has(cardId) ? 'Remove from saved' : 'Save card';
+      if (currentFilter === 'favorites') render();
+    });
+    div.appendChild(favBtn);
+
     // Click handler
     if (imgSrc) {
       div.addEventListener('click', () => openLightbox(index));
@@ -362,6 +380,22 @@
       c.number === card.number &&
       c.variant === otherVariant
     ) || null;
+  }
+
+  // ── Favorites ──
+  function saveFavorites() {
+    localStorage.setItem('gpk_card_favorites', JSON.stringify([...favorites]));
+    updateFaveCount();
+  }
+  function toggleFavorite(id) {
+    if (favorites.has(id)) favorites.delete(id);
+    else favorites.add(id);
+    saveFavorites();
+  }
+  function updateFaveCount() {
+    const btn = document.querySelector('.filter-btn[data-filter="favorites"]');
+    if (!btn) return;
+    btn.textContent = favorites.size ? `\u2665 Saved (${favorites.size})` : '\u2665 Saved';
   }
 
   // ── Pagination ──
@@ -610,6 +644,7 @@
     if (loading) loading.remove();
 
     renderSeriesButtons();
+    updateFaveCount();
     render();
     renderFeatured();
     renderHeroCards();

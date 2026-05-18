@@ -652,6 +652,35 @@ a:hover { color: var(--accent-hover); }
     background: rgba(232, 93, 58, 0.3);
 }
 
+/* ── FAVORITES ── */
+.fav-btn {
+    position: absolute;
+    top: 0.4rem;
+    right: 0.4rem;
+    background: rgba(0,0,0,0.55);
+    border: none;
+    color: #666;
+    font-size: 0.9rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0.25rem 0.4rem;
+    border-radius: 50%;
+    transition: color 0.15s, background 0.15s, opacity 0.15s;
+    z-index: 2;
+    opacity: 0;
+}
+.card:hover .fav-btn {
+    opacity: 1;
+}
+.fav-btn:hover {
+    color: #e85d3a;
+    background: rgba(0,0,0,0.75);
+}
+.fav-btn.active {
+    color: #e85d3a;
+    opacity: 1;
+}
+
 .card-desc {
     font-size: 0.7rem;
     color: var(--text-secondary);
