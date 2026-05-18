@@ -1,0 +1,8 @@
+name = "gpk-votes"
+main = "src/index.js"
+compatibility_date = "2024-09-23"
+account_id = "c96619bbc9dd68e00006fcdf05478ba1"
+
+[[kv_namespaces]]
+binding = "GPK_VOTES"
+id = "7cdfd8f6e1984a11b09ce7279ab9b846"

@@ -1,17 +1,15 @@
 /**
  * GarbagePal Kids — Suggestions Page
  * Browse / filter / favorite 500 card concepts.
- * Voting via Supabase, favorites stored in localStorage.
+ * Voting via CF Worker (gpk-votes.minarealm.workers.dev), favorites stored in localStorage.
  */
 (function () {
   'use strict';
 
   // ── Voting config ──
-  // Supabase for shared voting (optional — falls back to localStorage)
-  const SUPABASE_URL = '';  // Set after running supabase_schema.sql
-  const SUPABASE_ANON_KEY = '';
-  let supabase = null;
-  let supabaseEnabled = false;
+  const WORKER_URL = 'https://gpk-votes.minarealm.workers.dev';
+
+  // Worker is always available — no init needed
 
   // ── Voting state ──
   // Voting ALWAYS works via localStorage. Supabase syncs when configured.
@@ -23,20 +21,6 @@
   const FLAGGED_STORAGE_KEY = 'gpk_flagged';
   const APPROVAL_THRESHOLD = 5;  // score >= 5 → flagged for approval
   let flaggedIds = new Set();
-
-  function initSupabase() {
-    if (!SUPABASE_URL || !SUPABASE_ANON_KEY || SUPABASE_URL.includes('YOUR_PROJECT')) {
-      console.log('Supabase not configured — voting via localStorage only');
-      return;
-    }
-    try {
-      supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-      supabaseEnabled = true;
-      console.log('Supabase voting enabled');
-    } catch (e) {
-      console.warn('Supabase init failed, using localStorage:', e);
-    }
-  }
 
   // Simple browser fingerprint (no PII, no IP)
   async function generateFingerprint() {
@@ -80,37 +64,28 @@
   }
 
   async function loadVoteTallies() {
-    if (!supabaseEnabled) return;
     try {
-      const { data, error } = await supabase.from('gpk_vote_tallies').select('*');
-      if (error) throw error;
-      (data || []).forEach(row => {
-        voteTallies[row.suggestion_id] = {
-          up: row.upvotes || 0,
-          down: row.downvotes || 0,
-          score: row.score || 0,
-        };
-      });
+      const resp = await fetch(`${WORKER_URL}/tallies`);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      // Merge: remote wins over local (remote is source of truth)
+      Object.assign(voteTallies, data);
       saveLocalVotes();
     } catch (e) {
-      console.warn('Failed to load vote tallies from Supabase:', e);
+      console.warn('Failed to load vote tallies from Worker (local state kept):', e);
     }
   }
 
   async function loadMyVotes() {
-    if (!supabaseEnabled) return;
+    if (!fingerprint) return;
     try {
-      const { data, error } = await supabase
-        .from('gpk_votes')
-        .select('suggestion_id, vote')
-        .eq('fingerprint', fingerprint);
-      if (error) throw error;
-      (data || []).forEach(row => {
-        myVotes[row.suggestion_id] = row.vote;
-      });
+      const resp = await fetch(`${WORKER_URL}/my-votes?fp=${fingerprint}`);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      Object.assign(myVotes, data);
       saveLocalVotes();
     } catch (e) {
-      console.warn('Failed to load my votes from Supabase:', e);
+      console.warn('Failed to load my votes from Worker (local state kept):', e);
     }
   }
 
@@ -157,23 +132,12 @@
     saveLocalVotes();
     checkFlagged(suggestionId);
 
-    // Sync to Supabase if available
-    if (supabaseEnabled) {
-      try {
-        if (existing === vote) {
-          await supabase.from('gpk_votes').delete()
-            .eq('suggestion_id', suggestionId).eq('fingerprint', fingerprint);
-        } else if (existing) {
-          await supabase.from('gpk_votes').update({ vote })
-            .eq('suggestion_id', suggestionId).eq('fingerprint', fingerprint);
-        } else {
-          await supabase.from('gpk_votes')
-            .insert({ suggestion_id: suggestionId, fingerprint, vote });
-        }
-      } catch (e) {
-        console.warn('Supabase vote sync failed (local vote preserved):', e);
-      }
-    }
+    // Sync to Worker (fire-and-forget; local state already updated)
+    fetch(`${WORKER_URL}/vote`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ suggestion_id: suggestionId, fingerprint, direction }),
+    }).catch(e => console.warn('Worker vote sync failed (local vote preserved):', e));
   }
 
   function getScore(id) {
@@ -701,20 +665,18 @@
 
   // ── Init ──
   async function init() {
-    // Init voting
-    initSupabase();
     fingerprint = await generateFingerprint();
 
-    // Load local votes first (always available)
+    // Load local votes first (instant)
     loadLocalVotes();
 
-    await loadSuggestions();
+    // Fetch suggestions + remote votes in parallel
+    await Promise.all([
+      loadSuggestions(),
+      loadVoteTallies(),
+      loadMyVotes(),
+    ]);
     if (loading) loading.remove();
-
-    // Overlay Supabase votes if connected
-    if (supabaseEnabled) {
-      await Promise.all([loadVoteTallies(), loadMyVotes()]);
-    }
 
     // Hero stats
     if (heroTotal) heroTotal.textContent = allSuggestions.length;
