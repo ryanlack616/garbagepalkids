@@ -7,3 +7,5 @@ ftp_deploy.ps1
 convert_webp.py
 __pycache__/
 *.pyc
+
+worker/.wrangler/
